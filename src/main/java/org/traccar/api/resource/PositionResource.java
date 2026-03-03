@@ -63,6 +63,9 @@ public class PositionResource extends BaseResource {
     @Inject
     private GpxExportProvider gpxExportProvider;
 
+    @Inject
+    private PositionRequestValidator positionRequestValidator;
+
     @GET
     public Stream<Position> getJson(
             @QueryParam("deviceId") long deviceId, @QueryParam("id") List<Long> positionIds,
@@ -119,6 +122,15 @@ public class PositionResource extends BaseResource {
             @QueryParam("from") Date from, @QueryParam("to") Date to) throws StorageException {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
+
+        try {
+            // validate the deviceId is not zero and that 'from' is before 'to' Date
+            positionRequestValidator.validateRemove(deviceId, from, to);
+        } catch (final ValidationException exception) {
+             return Response.status(Response.Status.BAD_REQUEST)
+                       .entity(exception.getMessage())
+                       .build();
+        }
 
         var conditions = new LinkedList<Condition>();
         conditions.add(new Condition.Equals("deviceId", deviceId));
