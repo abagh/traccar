@@ -123,12 +123,12 @@ public class PositionResource extends BaseResource {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
 
-        try {
-            // validate the deviceId is not zero and that 'from' is before 'to' Date
-            positionRequestValidator.validateRemove(deviceId, from, to);
-        } catch (final ValidationException exception) {
+
+        // validate the deviceId is not zero and that 'from' is before 'to' Date
+        final var error = positionRequestValidator.validateRemove(deviceId, from, to);
+        if (error.isPresent()) {
              return Response.status(Response.Status.BAD_REQUEST)
-                       .entity(exception.getMessage())
+                       .entity(error.get().getMessage())
                        .build();
         }
 
